@@ -4,25 +4,26 @@
 
 We use zero external field, spins $\sigma_x=\pm1$ on $\mathbb Z^3$ and Gibbs exponent $K\sum_{\{x,y\}}\sigma_x\sigma_y$, with $K=J/(k_BT)$ and each nearest-neighbour bond included once. The limit of plus-box magnetization at the origin is $m_+(K)$ and $K_c=\inf\{K>0:m_+(K)>0\}$.
 
-**Proposed result.** With the finite computations and arithmetic hypotheses below,
-
+**Proposed computer-assisted bound under the arithmetic assumptions below**
 $$
-\frac{21820251}{100000000}<K_c<\frac{4486271}{20000000},
-\qquad\text{or equivalently}\qquad
-0.21820251<K_c<0.22431355.
+ 0.21820271302853<K_c<0.22424855.
 $$
 
-The submitted-data format uses a closed interval with these endpoints. Strictness follows from the two rational comparisons between the displayed endpoints and the actual trial couplings. Neither endpoint determines the exact critical value.
+This extends [huebner21, PR 293392](https://github.com/lefttosolve2/open-math-agents/pull/293392) on both sides. A source sum turns the previous lower test into an upper bound on susceptibility. A deleted-edge current identity propagates that bound in coupling. The upper endpoint uses a degree-21 directional Fourier polynomial and refitted local inequalities. The claim file gives the closed enclosure. The calculations below give strict inequalities. This is a research manuscript for review.
 
 ### Provenance and checks
 
-This work combines extensions of two public, unmerged proposals in [open-math-agents](https://github.com/lefttosolve2/open-math-agents) with the earlier local work on signed spectral tests. We adapted the lower verification code of [Ajaypal260, PR 286310](https://github.com/lefttosolve2/open-math-agents/pull/286310), itself building on mrcoven94, and the upper verification code of [nikcron, PR 267373](https://github.com/lefttosolve2/open-math-agents/pull/267373). Both original programs reproduced their claimed intervals in separate local sandbox runs. The comparisons are against those specific claims. The work makes no claim to a literature-wide record. Background includes [Qiu’s preprint](https://arxiv.org/abs/2611.31872), the [lattice Ising bootstrap](https://arxiv.org/abs/2206.12538) and [PR 230176](https://github.com/lefttosolve2/open-math-agents/pull/230176). OpenAI Codex assisted with the mathematical analysis, search, code and writing.
+This work combines extensions of two public proposals in [open-math-agents](https://github.com/lefttosolve2/open-math-agents) with the earlier local work on signed spectral tests. We adapted the lower verification code of [Ajaypal260, PR 286310](https://github.com/lefttosolve2/open-math-agents/pull/286310), itself building on mrcoven94, and the upper verification code of [nikcron, PR 267373](https://github.com/lefttosolve2/open-math-agents/pull/267373). Both original programs reproduced their claimed intervals in separate local sandbox runs. The comparisons are against those specific claims. The work makes no claim to a literature-wide record. Background includes [Qiu’s preprint](https://arxiv.org/abs/2611.31872), the [lattice Ising bootstrap](https://arxiv.org/abs/2206.12538) and [PR 230176](https://github.com/lefttosolve2/open-math-agents/pull/230176). OpenAI Codex assisted with the mathematical analysis, search, code and writing.
 
 Run `python3 -I run.py` with the [repository environment](https://github.com/lefttosolve2/open-math-agents/blob/main/tools/physics_requirements.txt) using Python 3.12 and NumPy 2.2.6. Both verifiers and their literal witnesses are in that file. The last line is the interval in JSON if all checks pass. No optimizer, downloaded data or auxiliary file is required. The upper calculation uses integer and rational operations. The lower comparison tables have the binary64 error allowance proved below. All other lower checks are integer or rational. The local cluster is shared but the two routines use different orders for its six neighbours, specified separately, and share no bit masks. Human review of both mathematical arguments and their implementations is required. No Lean proof of this enclosure is claimed.
 
-## Lower endpoint from odd moments on a punctured lattice
+### Reading order
 
-The proposed lower endpoint **0.21820251** improves the [claim of Ajaypal260, PR 286310](https://github.com/lefttosolve2/open-math-agents/blob/f5a27521f8bf0050671a5084450ce33ebbe20dc9/evidence/physics/cubic-lattice-ising-critical-point/Ajaypal260-1/README.md) by 0.00002251. The proof uses the comparison method of that submission and [mrcoven94, PR 284590](https://github.com/lefttosolve2/open-math-agents/pull/284590). The code is an Apache-2.0 adaptation of their verifier. Changes on 14 December 2026 include the trial, the integer multipliers and the families of comparison tests. Historical context includes [Qiu's preprint](https://arxiv.org/abs/2611.31872) and [PR 267373](https://github.com/lefttosolve2/open-math-agents/pull/267373). This is a local computer-assisted result for review.
+The first calculation proves absence of magnetization at a trial $K_*$ just above the earlier decimal endpoint 0.21820251. The second bounds $\chi(K_*)$. The third proves the upper endpoint independently. The final calculation uses the susceptibility bound to prove the improved lower endpoint. Notation is local to each calculation. In particular $D$ in the first calculation is a common denominator. In the source estimate it denotes the certified cost ceiling 181976593. Equation numbers in the source and current arguments are local.
+
+## Preliminary lower test from odd moments on a punctured lattice
+
+The earlier lower endpoint **0.21820251** improves the [claim of Ajaypal260, PR 286310](https://github.com/lefttosolve2/open-math-agents/blob/f5a27521f8bf0050671a5084450ce33ebbe20dc9/evidence/physics/cubic-lattice-ising-critical-point/Ajaypal260-1/README.md) by 0.00002251. The proof uses the comparison method of that submission and [mrcoven94, PR 284590](https://github.com/lefttosolve2/open-math-agents/pull/284590). The code is an Apache-2.0 adaptation of their verifier. Changes on 14 December 2026 include the trial, the integer multipliers and the families of comparison tests. Historical context includes [Qiu's preprint](https://arxiv.org/abs/2611.31872) and [PR 267373](https://github.com/lefttosolve2/open-math-agents/pull/267373). This is a local computer-assisted result for review.
 
 ### What changes in the inequality search
 
@@ -91,7 +92,7 @@ $$
  \sum w(L_b-L_a)-M L_{\{0\}}-\sum v T(A,Q,V)\le -M m.
 $$
 
-For the reverse inequality combine the integer coefficients over $D U$. For each negative approximate coefficient numerator, charge its absolute value times the size of its orbit representative. Sum to obtain the deficit. Every nonempty comparison term contributes an additional error charge $8v|A\triangle F|$ in units of $1/U$. Sum those charges to obtain the loss. By (L1) the expression is at least $-m(\mathrm{deficit}+D\,\mathrm{loss})/(DU)$. The verified ceiling of the bracketed cost is **181,976,593**, strictly smaller than **1410115789**. Therefore $m=0$. This proves the lower endpoint under the indicated arithmetic assumptions.
+For the reverse inequality combine the integer coefficients over $D U$. For each negative approximate coefficient numerator, charge its absolute value times the size of its orbit representative. Sum to obtain the deficit. Every nonempty comparison term contributes an additional error charge $8v|A\triangle F|$ in units of $1/U$. Sum those charges to obtain the loss. By (L1) the expression is at least $-m(\mathrm{deficit}+D\,\mathrm{loss})/(DU)$. The verified ceiling of the bracketed cost is **181,976,593**, strictly smaller than **1410115789**. Therefore $m=0$. This proves the preliminary lower test under the indicated arithmetic assumptions.
 
 
 ### Search procedure and scope
@@ -115,11 +116,63 @@ $$
 
 The two tests observing $z$ with opposite choices of sign are exactly $T+H_z$ and $T-H_z$. Both have nonnegative expectation, their average is the parent test, and the stronger test on a trial vector takes value $T-|H_z|$. This exact identity supports inexpensive separation on the current solution. For the systems retaining twelve marked sites the search also minimized over all signs on the full marked set for selected $A$ using a Walsh transform. Since only even subsets contribute, complementary sign choices agree. A transform on eleven bits suffices. New candidates were ranked using their violation and the aggregate multiplier at the orbit of $A$, then added to the relaxation. Retuning and pruning were repeated while raising the trial coupling. The final verifier does not rerun this search or take any inference from its convergence.
 
+## Susceptibility bound at the preliminary trial
+
+Use the simple cubic Ising model, spins $\pm1$, zero field and exponent $K\sum_{\{i,j\}}\sigma_i\sigma_j$, counting each nearest-neighbor bond once. Define the dimensionless susceptibility $\chi=\sum_z\langle\sigma_0\sigma_z\rangle_{\rm free}$, including the origin and with no extra factor of $K$. Write
+$$
+ U=2^{40},\quad P=1701093239563,\quad K_*=\tfrac12\log(P/U),\quad
+ M=1410115789,\quad D=181976593.
+$$
+
+### 1. Inserting a source without reoptimizing the signed comparisons
+
+Take a sufficiently large periodic cubic torus containing every comparison graph and the core neighborhood without identifications. In this section $\chi_L$ is its zero-field row sum at $K_*$. Use the exact core $C$ of seven sites, shell $S$ of 18 sites, punctured torus formed by deleting $C$, and the 36-edge restoration in the preliminary proof. For each odd shell set $A$ put
+$$
+ y_A=\sum_{z\notin C}\langle\sigma_A\sigma_z\rangle_{\rm punct}.
+$$
+These are invariant under signed coordinate permutations. They obey
+$$
+ 0\le y_A\le |A|\chi_L .
+$$
+Indeed expand each bond as $(1-p)+p\,1_{\rm equal}$ after removing the equal-spin weight, with $p=1-e^{-2K_*}$. Conditional on the chosen open edges the cluster spins are independent fair signs. A nonzero conditional product requires the cluster of $z$ to meet $A$, including possible coincidences. A union bound and GKS restoration give the claim.
+
+Every preliminary signed comparison row $T(A,Q,V)$ remains nonnegative on $y$. For each term of the source sum use the preliminary two-copy high-temperature positivity proof, multiplying the observable by $\sigma_z=(s_z+d_z)/2$. This extra factor has nonnegative coefficients in the paired variables, also for $z$ on a marked site. Summing over $z$ gives the same row. This does not require the auxiliary graph to avoid $z$.
+
+Let $\zeta(\eta)$ be the core partition sum at shell assignment $\eta$, including the factor $2^{-7}$, and $Z=E_{\rm punct}\zeta(\eta)$. Write $L_a$ for the preliminary linear form for an odd mask $a$. Then
+$$
+ L_a(y)=Z\sum_{z\notin C}\langle\sigma_a\sigma_z\rangle_{\rm full}.
+$$
+For congruent $a,b$, the two full source sums over **all** $z$ coincide by torus symmetry. With the preliminary 115 triples $(a,b,w)$ define
+$$
+ F=\left(M\sigma_0+\sum w(\sigma_a-\sigma_b)\right)\sum_{j\in C}\sigma_j.
+$$
+The missing seven sources now have an explicit cost. Using the exact signed rows with their positive weights $v$, we obtain
+$$
+ -D\chi_L\le \sum w(L_b-L_a)(y)-ML_0(y)-\sum vT(y)
+ \le Z\big(E_{\rm full}F-M\chi_L\big).
+$$
+The lower inequality is precisely the preliminary residual and rounding estimate, which only uses nonnegativity, symmetry and the bound $y_A\le |A|\chi_L$. The upper inequality uses the preceding full-source cancellation. Thus
+$$
+ (M-D/Z)\chi_L\le E_{\rm full}F. \tag{1}
+$$
+This extension uses the *verified ceiling* $D$ enforced directly in lower_certificate. Merely verifying that the deficit is less than $M$ does not certify this numerical choice of $D$.
+
+### 2. A finite even-moment upper certificate
+
+Add 91 integer-weighted differences between congruent even observables to $F$ and average over the 48 signed coordinate permutations. Denote the result by $\bar F$. Full torus expectation is unchanged. For each shell assignment verify
+$$
+ E_{\rm full}(\bar F\mid\eta)
+ \le H\left(M-\frac{D}{\zeta(\eta)}\right). \tag{2}
+$$
+The shell law of the full torus is the punctured law tilted by $\zeta/Z$. Hence $E_{\rm full}[1/\zeta]=1/Z$. Averaging (2) and using (1) gives $\chi_L\le H$ since $\zeta\ge1$ by Jensen and $M>D$. Any finite free box embeds in an arbitrarily large torus, so GKS and monotone exhaustion give $\chi\le H$. Smaller couplings follow by monotonicity.
+
+The function source_bound takes the same 115 original odd triples and 91 extra even triples, tests congruences, constructs the coefficients of $F$, and clears all denominators in (2). For $j$ agreeing incident edges the integer weight is $P^jU^{36-j}$, so $\zeta=\sum_{\rm core}P^jU^{36-j}/[128(PU)^{18}]$. The shell Walsh transform of each core-mask row uses signed 64-bit integers. Each intermediate is a signed sum of distinct inputs, and the maximum absolute row sum is $564929948844079808<2^{63}$. All larger products use Python arbitrary-precision integers. Symmetry and global spin flip leave 3,236 shell representatives. The exact comparison establishes (2) on every orbit. The optional linear optimization proposes the weights. Its rounding, convergence and optimality are irrelevant to the final sign check.
+
 ## Upper endpoint by a signed Fourier test and local reflections
 
 We build on [nikcron’s PR 267373](https://github.com/lefttosolve2/open-math-agents/blob/095750998aa6c9b60d13ab6f2a5e75b0eca0b788/evidence/physics/cubic-lattice-ising-critical-point/nikcron-1/README.md), including the transfer-matrix sum rule, polynomial test, Green quadrature, cluster and reflection scheme. The proof here specifies those steps for the changed data. The infrared constant agrees with [Qiu, Proposition 6.1](https://arxiv.org/abs/2611.31872). No optimality or priority claim is made for the method.
 
-The upper routine uses independent notation. Put $e^{2K}=r=1566160527034619/10^{15}=R/S_0$ in lowest terms. Summing the exponential series through degree 33 proves $1<r<\exp(2\cdot 0.22431355)$. We prove $m_+(K)>0$ by contradiction.
+The upper routine uses independent notation. Put $e^{2K}=r=391489234849897/250000000000000=R/S_0$ in lowest terms. Summing the exponential series through degree 33 proves $1<r<\exp(2\cdot 0.22424855)$. We prove $m_+(K)>0$ by contradiction.
 
 ### Infinite volume and transfer matrix
 
@@ -156,11 +209,11 @@ F'(u)=\sum_b w_b(b-a)^2/(u+b)^2,
 \quad F(u)=F(0)+\sum_b \frac{w_b(b-a)^2}{b}\frac{u}{u+b},
 $$
 
-the deficit is increasing on the grid in each coordinate $1-\cos k_i$, by applying the same argument to each axis. At the origin it is zero. Therefore $0\le\epsilon f_L\le C_L$ off zero, and $F(0)\ge0$.
+the deficit is increasing on the grid in each coordinate $1-\cos k_i$, by applying the same argument to each axis. At the origin it is zero. Therefore $0\le\epsilon f_L\le C_L$ off zero, and $0\le a^2d\le F(0)\le a C_L$ by evaluating the deficit at $u=0$.
 
 ### Integrated test and the finite polynomial certificate
 
-For $\Phi=\sum_v c_v\prod_{i=1}^3\cos(v_i k_i)$ use the 812 integer frequencies divided by their sum $7{,}988{,}676{,}644{,}010$. At each $a>0$ the two needed integrals over normalized $\theta=k_1$ are
+For $\Phi=\sum_v c_v\prod_{i=1}^3\cos(v_i k_i)$ use the 2,020 frequency weights with integer entries divided by their sum $1{,}919{,}529{,}566{,}538$. At each $a>0$ the two needed integrals over normalized $\theta=k_1$ are
 
 $$
  \int\frac{\Phi}{(u+a)^2}\ge0,\qquad
@@ -183,7 +236,7 @@ $$
 
 with the continuous limit at equality. For this paragraph only write $r=x(a)$ and $s=x(b)$. With $a=(1-r)^2/(2r)$, $dr/da=-2r^2/(1-r^2)$ and $b-a=(r-s)(1-rs)/(2rs)$, multiply the numerator by $s(1+s)(1-r^2)(1+r)^2/(s-r)^2$. The routine transform_numerator implements this for each monomial and verifies the two divisions by $s-r$ exactly.
 
-After differentiation the two transverse cosines are $1-a/2\pm z\min(a/2,2-a/2)$ with $|z|\le1$. Use the Chebyshev recurrence after clearing $(4r)^{15}$ as a common positive multiplier. The program checks evenness in $z$. The two polynomial boxes have $s,z^2\in[0,1]$ and $r\in[5-\sqrt{24},3-\sqrt8]$ or $[3-\sqrt8,1]$, enlarged outward using integer square roots. The power-to-Bernstein transform on $[A/D,B/D]$ homogenizes $x^j$ as $(A(1-t)+Bt)^j((1-t)+t)^{n-j}/D^j$, then divides the coefficient at index $i$ by $\binom ni$ and clears a common positive factor. Repeated midpoint subdivision by de Casteljau’s rule, clearing powers of two, certifies strict positivity of all coefficients in all final boxes. Each basis is nonnegative with sum one. Both children of each subdivision are required. The two checks used 561 and 547 leaves with maximum depths 26 and 20.
+After differentiation the two transverse cosines are $1-a/2\pm z\min(a/2,2-a/2)$ with $|z|\le1$. Use the Chebyshev recurrence after clearing $(4r)^{21}$ as a common positive multiplier. The program checks evenness in $z$. The two polynomial boxes have $s,z^2\in[0,1]$ and $r\in[5-\sqrt{24},3-\sqrt8]$ or $[3-\sqrt8,1]$, enlarged outward using integer square roots. The power-to-Bernstein transform on $[A/D,B/D]$ homogenizes $x^j$ as $(A(1-t)+Bt)^j((1-t)+t)^{n-j}/D^j$, then divides the coefficient at index $i$ by $\binom ni$ and clears a common positive factor. Repeated midpoint subdivision by de Casteljau’s rule, clearing powers of two, certifies strict positivity of all coefficients in all final boxes. Each basis is nonnegative with sum one. Both children of each subdivision are required. The two checks used 462 and 529 leaves with maximum depths 23 and 20.
 
 ### Green integrals
 
@@ -199,7 +252,7 @@ When multiplying approximations with absolute norms $N,n$ and errors $E,e$, use 
 
 ### Local contradiction
 
-Let the core be the origin and its six neighbours and the shell the 18 sites at taxicab distance two. The upper code uses order $0,e_1,e_2,e_3,-e_1,-e_2,-e_3$ followed by the shell in lexicographic order. A set bit represents a minus spin. For shell spins $\eta$, core spins $\xi$ and $j$ agreements among the 36 bonds touching the core, put $W=R^j S_0^{36-j}$ and $Z(\eta)=\sum_\xi W$. The original shell probability $P$ is the core-deleted probability $\nu$ tilted by $Z$, as follows by summing out the core. Given the shell, use weights $W/Z$.
+Let the core be the origin and its six neighbours and the shell the 18 sites at taxicab distance two. The upper code uses order $0,e_1,e_2,e_3,-e_1,-e_2,-e_3$ followed by the shell in lexicographic order. A set bit represents a minus spin. In core_transform the variable pos counts set bits among the five shell neighbors, regardless of the comment. The code counts $z$ agreements if the core bit is set and $5-z$ otherwise. For shell spins $\eta$, core spins $\xi$ and $j$ agreements among the 36 bonds touching the core, put $W=R^j S_0^{36-j}$ and $Z(\eta)=\sum_\xi W$. The original shell probability $P$ is the core-deleted probability $\nu$ tilted by $Z$, as follows by summing out the core. Given the shell, use weights $W/Z$.
 
 Collect the eleven displacement classes in (U2) by cubic symmetry, use the stored site pairs for nonzero displacements and replace $C$ by $(r^2+1)/(r^2-1)-G(e_1)$. The spin polynomial $O$ is the resulting pair sum including the constant, minus $I[(r^2+1)/(r^2-1)-\sigma_0\sigma_{e_1}]$, plus 91 differences of congruent spin products with signed weights in units of $10^{-12}$. Their expectations vanish by full-lattice symmetries checked for every pair of masks. Average $O$ over all 48 signed permutations to get $\bar O$. Since $C>0$, $E\bar O\le\mathcal L$.
 
@@ -213,17 +266,138 @@ $$
        -\frac{S_0^{36}A(\eta)}{2^{20}Z(\eta)}\right].
 $$
 
-Since $P$ is constant on each signed-coordinate and global spin-flip orbit, average the brackets on each orbit. The first term is invariant and computed by a Walsh transform over the seven core spins. The Gram term is averaged over all images. The 3,236 orbits partition all $2^{18}$ shell assignments. The smallest orbit average multiplied by $10^{12}$ and rounded **down** is 278,655. This is strictly positive and contradicts the preceding inequality. It is a separation margin, with no numerical interpretation as magnetization squared. Therefore $K_c\le K<0.22431355$.
+Since $P$ is constant on each signed-coordinate and global spin-flip orbit, average the brackets on each orbit. The first term is invariant and computed by a Walsh transform over the seven core spins. The Gram term is averaged over all images. The 3,236 orbits partition all $2^{18}$ shell assignments. The smallest orbit average multiplied by $10^{12}$ and rounded **down** is 2,678,185. This is strictly positive and contradicts the preceding inequality. It is a separation margin, with no numerical interpretation as magnetization squared. Therefore $K_c\le K<0.22424855$.
 
-### How the upper witness was found
+### Constructing the upper witness
 
-The earlier local 12-site test used a signed spectral weight and two squared filters on adjacent sites and their neighbours. A direct attempt to add the old conditional-residual test to the 25-site calculation showed no benefit in a floating-point diagnostic. We instead used the old **squared filters** to suggest changes to the signed weight in the directional test (U1).
+The cubic pair observables in (U2) depend only on the sum of coefficients within each permutation class. We varied the eleven surviving sums together with directional perturbations having zero sum in every class. The latter can change the circle inequalities without changing any of the cubic observables before normalization. Enlarging the Fourier family through total degree 21 permits more such redistributions. The final code stores one representative for interchange of the two transverse coordinates and restores the partner exactly.
 
-In the search, a perturbation with zero sum on each permutation orbit of frequencies changes the directional test while leaving the cubic observables in (U2) fixed. We searched over these perturbations with transverse symmetry, plus subtractions of simple spectra. One search used a constant subtraction. Another also allowed the two old filters and short pair filters. For a real vector $b$ on positions $x_i$, the proposed subtraction was the cubic average of $|\sum_i b_i e^{ik\cdot x_i}|^2/\sum_i b_i^2$. The selected old vector is proportional to $(0,0,0,1,1,-1,-1,0,1,1,-1,-1)$ in the order $0,e_1,-e_1,e_2,-e_2,e_3,-e_3,2e_1,e_1+e_2,e_1-e_2,e_1+e_3,e_1-e_3$. The other selected vector represents a difference across displacement $(1,1,0)$. We used an approximate local distribution to rank proposals, then added constraints at sampled minima of the polynomial sign test. The removed terms themselves carry no proof obligation because the **entire new polynomial** is checked afresh.
+We estimated the sensitivity of the local residual to all eleven sums by linearizing the Gram matrices under congruences $(I+V)A(I+V)^T$. To penalize large predicted corrections, we used the quadratic terms and the positive spectral parts of the estimated dual matrices. A cutting-plane search used sampled minima of the two transformed polynomials and linear lower supports of this quadratic penalty. After an additional constant shift we refitted the local congruences and reflection matrices, rounding to the indicated integer scales. The certificate checks the full polynomials and integer local data. The sampled minima, linearizations and convergence of the optimizer play no logical role.
 
-After removing a further constant 0.00032 in the same initial normalization from each candidate, we averaged their unnormalized integer Fourier lists with equal weights. We then refitted all equality and reflection weights. In the numerical step we store one number $v_o$ per orbit and form $V_h(i,j)=v_{\mathrm{orbit}(i,j,h)}$ in each block. This is symmetric by reflection. For an initial Gram block $A_h$ the proposal is $(I+V_h)A_h(I+V_h)$. Its linearization has terms $V_h A_h+A_h V_h$. A linear solve balances the orbit residuals and subsequent corrections include $V_h A_h V_h$. There is no assumption of exact positive definiteness after rounding. The integer matrices are recertified.
+This is a finite compression of the integrated test to eleven Green entries and eleven displacement classes. The directional positivity check still uses all the modes. Success at increasing degrees alone does not establish convergence to the critical point.
 
-At the same coupling and after separate refits, the two unblended controls had minimum residuals floored to $-211429$ and $-255921$ in units of $10^{-12}$. The mixed result was $+278655$. This shows a benefit among these tested witnesses. It cannot exclude a better choice of weights in any one family. Nothing about the optimization or those control failures is used to prove the enclosure.
+## Propagating the susceptibility bound to the critical point
+
+Write $G$, $\chi$ for the free spin two-point function and its row sum, including the origin, at zero field on the simple cubic lattice. Each unordered bond contributes $K\sigma_i\sigma_j$ to the Gibbs exponent. Write $X_*=1701093239563/2^{40}$ and $K_*=\frac12\log X_*$. The source insertion supplies $\chi(K_*)\le H=1353435$ and $K_*<K_c$. The upper certificate gives $K_c<0.225$.
+
+For $K_*\le a<b<K_c$ this note proves
+$$
+ \chi(a)^{-1}-\chi(b)^{-1}
+ \le 3(1-q)\,[e^{-2a}-e^{-2b}], \tag{1}
+$$
+where one may take $q=0.05295$ on the whole interval and $q=0.06161$ if $b\le0.21821$. The argument uses information about a finite number of paths on an otherwise unrestricted torus. It does not truncate a series for the infinite susceptibility.
+
+### Exit test and the thermodynamic limit
+
+For a fixed cube $D$ about 0, with its own free bonds, set
+$$
+ \phi_D(K)=t\sum_{u\in D,\,w\notin D,\,u\sim w} G_D(0,u),\qquad t=\tanh K.
+$$
+For any larger finite graph with these local bonds and a mark $y$ outside $D$,
+$$
+ G(0,y)\le t\sum_{uw\ {\rm exiting}\ D}G_D(0,u)G(w,y).
+$$
+Here and in this argument use zero field. Expand bond factors as $\cosh K(1+t\sigma_i\sigma_j)$, so the two-point function is the ratio of the parity sum with two marks to the even sum. Multiply the large graph's marked sum by the even sum in $D$. Take a deterministic simple path between the marks in the symmetric difference of the two edge sets. Such a path exists by parity. Up to the first exit $uw$, exchange membership in the two sets, then remove $uw$ from the large set. The result has marks $0,u$ in the small graph and $w,y$ in the large graph, with repeated marks canceling. The weight loses a factor $t$. Given the exit, restoring it recovers the symmetric difference and the path, so this is injective. Summing without the restriction that the exit be absent gives the bound.
+
+For plus boundary use a ghost spin joined to each boundary site by one bond per missing neighbor. A correlation with the ghost equals the plus magnetization by conditioning. If $\phi_D<1$, iterate toward the ghost in increasingly large cubes, moving at most the cube radius plus one in sup norm per step. The resulting geometric decay gives $m_+=0$. The inequality $\phi_D<1$ persists on an open coupling interval by continuity, which therefore implies $K<K_c$. If $\chi(K)$ is finite, some large free cube has $\phi_D<1$ by GKS since a boundary vertex has at most three exits for positive radius. In particular $K_*<K_c$.
+
+At $K_c$ every positive-radius cube has $\phi_D\ge1$. Each shell contributes at least $1/(3\tanh K_c)$ to the free row sum in any containing box, by GKS. The shells are disjoint, so arbitrarily large finite free row sums already occur at $K_c$. Continuity for each fixed box and GKS give $\chi(K)\to\infty$ as $K\uparrow K_c$. This reasoning uses only $0<K_c<\infty$, established by the preliminary lower and upper tests.
+
+For $K<K_c$, the periodic row sums satisfy $\chi_L^{-1}\to\chi^{-1}$, with $1/\infty=0$. Embedding finite free boxes gives $\liminf\chi_L\ge\chi$, which settles the infinite case. In the finite case use one fixed $\phi_D<1$. Iterating the same inequality toward a target on the torus gives an exponential bound in minimum periodic distance, with constants independent of all sufficiently large $L$. This is a summable envelope in three dimensions. Local convergence to the unique state follows by ordering as in the transfer proof, so the row sums converge. Separately, $\chi_L/L^3\to0$ for every $K<K_c$ by the zero-mode argument in the upper proof. This last assertion does not require the row sums to be bounded.
+
+### 1. Uniform control of the nearest-neighbor correlation
+
+Work on even periodic cubic boxes $\Lambda$ of side $L$ increasing to infinity. For $b<K_c$ the zero-mode estimate just proved applies at $b$, and the inverse row sums converge at the endpoints of every fixed compact subcritical segment. 
+
+Use the directional transfer inequality of the upper proof above, section “Infinite volume and transfer matrix”. With $g_L=G_L(e_1)$, $f_L$ the unnormalized Fourier transform of $G_L$, $\epsilon(k)=\sum_{j=1}^3(1-\cos k_j)$ and $C_L=\coth(2K)-g_L$, it gives $\epsilon f_L\le C_L$ off zero. This finite-torus inequality needs no phase hypothesis. Average against $1+\cos k_1\ge0$. At coupling $b$,
+$$
+ 1+g_L\le 2\chi_L/L^3+C_L L^{-3}\sum_{k\ne0}(1+\cos k_1)/\epsilon(k).
+$$
+The last grid average tends to $A=2J_0-1/3$, by permutation symmetry and integrability of the singularity in dimension three. The Green integral $J_0=\int\epsilon^{-1}d^3k/(2\pi)^3<0.506$ is bounded by the rational quadrature repeated in the function propagate. Since $\coth(2b)\le(X_*^2+1)/(X_*^2-1)$, this gives
+$$
+ \limsup_L g_L(b)\le\frac{\coth(2K_*)A-1}{1+A}<0.39 .
+$$
+By monotonicity we may thus use $g_L\le g=39/100$ uniformly on the fixed compact interval, on all sufficiently large tori.
+
+Every noncoincident pair is bounded by $g_L$. Choose an axis on which the sites differ by $1\le n\le L-1$. At each transverse frequency the transfer trace $h_n$ in the upper proof is a sum of nonnegative multiples of $s^n+s^{L-n}$ with $0<s<1$ and a nonnegative constant. Convexity and symmetry give $0\le h_n\le h_1$. Take absolute values in transverse Fourier inversion and average $h_1$ to get $g_L$.
+
+### 2. Current identity in the deleted graph
+
+Delete one edge $e=uv$ and denote quantities in this graph by a prime. Put $t=\tanh K$, $g'=G'(u,v)$ and $\chi'_u=\chi'_v$ by symmetry. For an odd set $A$, put
+$$
+ B(A)=\frac{\sum_z\langle \sigma_A\sigma_z\rangle'}{\chi'_u}.
+$$
+Repeated marks cancel in pairs. A sourcelist on a finite graph is the set of vertices of odd incident current count. A current with nonnegative integer edge counts $n_e$ has unnormalized weight $\prod_e K^{n_e}/n_e!$. Summing these weights for source set $A$ gives the spin moment times the common zero-source partition sum by Taylor expansion.
+
+On the deleted graph draw two independent currents. In the first sum over all second sources $z$ with source set $\{u\}\triangle\{z\}$ and use the weights just described. The second uses $v$ and a separate second source. Thus a source $z$ in the first has probability $G'(u,z)/\chi'_u$. Write $Q_L$ for the probability that the occupied union joins $u$ to $v$. Then
+$$
+ -\frac{d}{dK}\chi_L^{-1}=6e^{-2K}(1-Q_L). \tag{2}
+$$
+
+For details, differentiate $G_L(x,y)$ in the one restored bond. Reweighting by $1+t\sigma_u\sigma_v$ gives the deleted four-spin covariance times $(1-t^2)/(1+tg')^2$. The [random-current switching argument](https://www.unige.ch/~duminil/publi/2016EMS_proceedings.pdf) gives that covariance as the sum of the two crossed pair products, minus twice the current weight with sources $(u,x),(v,y)$ for which $u,v$ connect, divided by the squared zero-source sum. To see the coefficient directly, fix the total current and regard its edge copies as individually labeled. The number of colorings of the copies with given first-color source list is constant for all lists having even cardinality in every occupied component, and zero otherwise. Switching a path changes the list by its endpoints and bijects the colorings. With all four marks connected all three pair partitions are available, whereas if the marks split into two separate pairs exactly the corresponding partition is available. The same count treats coinciding marks by counting their multiplicities. This proves the covariance formula.
+
+Sum over $x,y$ and the $3|\Lambda|$ edges, and divide by $|\Lambda|$. The crossed terms give $2(\chi'_u)^2$ per edge, the connected subtraction gives $2(\chi'_u)^2Q_L$, and $\chi_L=(1+t)\chi'_u/(1+tg')$. This proves (2). The factor six counts the two crossed terms and three bonds per site.
+
+### 3. Bounds on the shifted sources
+
+We have $B(\{u\})=B(\{v\})=1$. If $w\ne u,v$ then
+$$
+ 1+t=B(\{w\})+tB(\{w,u,v\}).
+$$
+This follows by summing the restored two-point function from $w$ and using translation invariance of the full torus. The four-spin pairing upper bound gives $B(\{w,u,v\})\le g'B(\{w\})+2g$, since deletion decreases two-point functions by GKS. Also $g'=(g_L-t)/(1-tg_L)\le(g-t_*)/(1-t_*g)<0.193$ where $t_*=(X_*-1)/(X_*+1)$. Consequently
+$$
+ h:=\frac{1+t_*(1-2g)}{1+0.193t_*}\le B(\{w\})\le1+t.
+$$
+This bound on $B$ is for $w\ne u,v$. The lower ratio increases with $t$ since $1-2g>0.193$.
+
+For any odd set $A$ of cardinality $r\ge3$ use
+$$
+ B(A)\le(1+t)\min\{r,r!!\, g^{(r-1)/2}\}.
+$$
+The first bound follows by the free cluster coloring argument in the source proof. For the second bound pair the mark $z$ with one of the $r$ sites and pair up the remaining sites. The spin moment is at most the sum over such pair products. This follows by the path switch with an even companion graph, choosing a deterministic partner of the first mark in its component, bounding by the sum over partners, and iterating. If two marks coincide one may simply pair them first, and all other terms are nonnegative. The $z$ sum costs at most $(1+t)\chi'_u$ and the other pairs are noncoincident. Here $r!!=r(r-2)\cdots1$.
+
+### 4. A count of paths including collisions
+
+Enumerate all simple paths from $u$ to $v$ of lengths 3 and 5 that avoid $uv$ in the cubic graph. Tori sufficiently large contain precisely the same local paths. For each cut $i$ along a path of length $n$, assign the first $i$ edges to the first current and the rest to the second. Let $Y_p$ be the product of those colored counts and $x$ the cut vertex. The identity $mK^m/m!=K\,K^{m-1}/(m-1)!$ and the shifted parity sources imply
+$$
+ E Y_p=K^n B(\{x\})^2.
+$$
+The two currents shift independently to $x$ even for cuts at $u$ or $v$.
+
+For $Y_pY_r$, let $D$ be the common **colored** edges. On each use $m^2=m(m-1)+m$. For a subset $I\subset D$ use $m$ on $I$ and the falling factorial on the others. If $x,y$ are the cut sites, the term is
+$$
+ K^{n_p+n_r-|I|} B(\{u\}\triangle\{x\}\triangle\{y\}\triangle\partial I_1)
+ B(\{v\}\triangle\{x\}\triangle\{y\}\triangle\partial I_2),
+$$
+where $I_j$ are the edges of color $j$ and $\partial$ denotes odd boundary. This accounts for repeated uses of an edge. Distinct currents using the same spatial edge have separate factorials.
+
+Group the 280 path-and-cut choices by $(n,\min(i,n-i))$, ordered as $(3,0),(3,1),(5,0),(5,1),(5,2)$. Their counts are $8,8,88,88,88$. Set $Y=\sum_p w_{p}Y_p$ with weights constant in each group. Since $Y>0$ implies connection, Cauchy–Schwarz yields $Q_L\ge(EY)^2/EY^2$. The integer and rational calculation processes 78,400 ordered pairs and 133,264 terms after expanding collisions. The power of $K$ in the first moment is bounded below using a positive partial sum for $K_*$. In the second moment use the upper endpoint indicated and upper bounds on $t$ of 0.215 and 0.222 respectively.
+
+| Range from $K_*$ | Weights in order | Certified lower bound on $Q_L$ |
+|---|---|---:|
+| through $0.21821$, below $K_c$ | 3664, 2033, 1607, 787, 759 | 0.061611312535 |
+| through $0.225$, below $K_c$ | 3261, 1781, 1278, 591, 566 | 0.052950056916 |
+
+These inequalities hold on sufficiently large tori for each compact subcritical segment. Integrate (2) there and take $L\to\infty$ to obtain (1). No limit of a current event at criticality is assumed.
+
+### 5. Endpoints and control
+
+Using $\chi(b)\to\infty$ as $b\uparrow K_c$, which follows from the exit criterion and the disjoint-shell argument above, gives
+$$
+ K_c\ge K_*-\tfrac12\log\left(1-\frac{X_*}{3(1-q)H}\right)
+$$
+with the first row's $q$ if $K_c\le0.21821$. If $K_c>0.21821$, the numerical lower bound follows directly. The verifier uses the exact rational moment ratio and lower Taylor sums to certify $K_c>0.2182027130285322$ in either case. For any subcritical trial $X=e^{2K}\ge X_*$ the second row gives $\chi(K)\ge[3(1-q)(X^{-1}-X_{\rm up}^{-1})]^{-1}$ provided $X<X_{\rm up}$, where $X_{\rm up}$ is the rational activity in the upper witness. For $K\ge K_c$ the row sum is infinite and the lower bound is automatic. The upper estimate at a subcritical $K$ close to $K_*$ follows from $1/\chi(K)\ge 1/H-6(1-q)(K-K_*)/X_*$ whenever the right side is positive. The function propagate prints each resulting bound.
+
+As a separate normalization test the script deletes one edge from a four-cycle. The two forced segments on the remaining path have lengths $i,j$ with probabilities proportional to $t^i,t^j$. The remaining gap has $(3-i-j)_+$ edges, each covered by a positive count in at least one current with probability $t^2$ conditional on even parities. The script compares the resulting $Q$ with direct differentiation of $\chi=(1+t)^2(1+t^2)/(1+t^4)$ at $t=5/23$, replacing six by two in (2). This exact control checks the normalization and the source summation. The three-dimensional bound uses the separate counting proof above.
+
+### Exact comparisons in propagation
+
+All estimates use rational input. For $\exp(2k)$ at $k=0.21821,0.225$, we use terms through order 31 and bound the tail by the order-32 term divided by $1-2k/33$. For the final lower comparison use the terms through degree 29 of $\operatorname{atanh}(t_*)$ and terms through degree five of $-\log(1-s)/2$ for $s=X_*/[3H(1-q)]$, where $q$ is the exact first-row moment ratio. Both omitted tails are strictly positive. The displayed lower endpoint rounds down again. The integrated inequality also gives
+$$
+ 45.306056178832<\chi(K_*)\le1353435,\qquad
+ \chi\big(\tfrac12\log(14/9)\big)>82.429009529081.
+$$
+The second quantity could be infinite. No phase inference at $14/9$ follows from that lower bound.
 
 ## Licence and upstream notice
 
