@@ -85,7 +85,9 @@ The remaining transformations on axis $i$ are the matrices with diagonal $p_{k_i
 $$
  \chi(a)\le H+B_0g,\qquad H=80836201128337/25000000 .
 $$
-The comparison without the corner uses all 18 original degrees and the 3,236 symmetry representatives, with $H=323344806588581/100000000$. The new implementation contains no source code copied from #375770.
+The verifier checks this particular ceiling in one pass. Put $q_0=10^8$ and $h_0=q_0 H=323344804513348$. For the symmetrized tables it checks $D>0$ and replaces $q_0 T-h_0 D$ by its ceiling after division by one common power of two. Each subsequent weight is positive, so nonpositivity at every exterior extreme for the rounded values implies the desired inequality for the original values. The numerator and denominator share every weight. This directed rounding uses integers throughout and requires no estimate of the rounding error.
+
+As a separate diagnostic, the comparison without the corner used all 18 original degrees and the 3,236 symmetry representatives, with $H=323344806588581/100000000$. The new implementation contains no source code copied from #375770.
 
 ## 4. From susceptibility to the endpoint
 
@@ -442,15 +444,27 @@ For the star ratios, if $v$ is the signed sum of the incident shell spins, $R_i$
 
 ## Appendix D. Computation and directed error bounds
 
+### Runtime and controls
+
+The first implementation finished locally in 441 seconds but timed out on a remote runner. The optimized implementation reproduced the identical claim in 136 seconds with the official offline Docker runner on the same local machine, with one CPU and 2 GB of memory. These timings depend on the machine. The changes concern the evaluation order, reuse of partial products, integer lookups and the one-pass exterior ceiling test. The 27 graphs, comparison weights and target are unchanged.
+
+As separate controls, direct enumeration at a dyadic edge ratio of $3/2$ agreed exactly on 28,320 entries across 600 small signed graph tables. A comparison with stored outputs of the original contraction found a largest difference of 152 units of $2^{-60}$ over 3,538,944 moments. The error proof below is still required for certification.
+
 ### Computing the rows
 
 On $B$ the bit order is increasing one-norm, breaking ties lexicographically. Shell masks use the induced order on $S$. At $j$ agreeing core bonds the restoration weight is $P^jU^{36-j}/(PU)^{18}$. The core sum, Walsh expansion over all shell assignments and orbit collection give integer numerators with denominator $128\cdot2^{18}(PU)^{18}$. For a fixed core mask the shell polynomial is evaluated with signed machine integers after checking the total absolute weight is below $2^{62}$. The large core factors, transformed numerators and final residual use arbitrary-precision integers.
 
 Each comparison record holds the label coordinates, negative-edge mask, visible shell mask, pinned shell mask, elimination permutation, omitted-edge mask, comparison numerator and test list. Scan later labels in order and earlier labels in order within each later label, consuming a bit from each edge mask for each adjacent pair of images. The verifier checks the physical edge condition and distinctness. For $e^{2K'}=R/U$ the factor at an interaction is $R/U$ if the signed bond is satisfied, and one otherwise, before a common power-of-two normalization.
 
-The contraction fixes a subset of visible spins temporarily and sums over every such assignment, accounting for simultaneous spin reversal. Bucket elimination sends each factor to its earliest remaining internal variable and averages over that variable. At the end it returns the unnormalized weights for all marked assignments. A Walsh transform followed by division by the constant coefficient recovers the visible moments. Assignments of the pins follow a Gray order and a table can be reused only when all pin values in its dependency set are unchanged.
+The contraction fixes a subset of visible spins temporarily and sums over every such assignment, accounting for simultaneous spin reversal. Bucket elimination sends each factor to its earliest remaining internal variable and averages over that variable. At the end it returns the unnormalized weights for all marked assignments. A Walsh transform followed by division by the constant coefficient recovers the visible moments. Assignments of the pins follow a Gray order. The order and the storage budget affect the number of array evaluations only.
+
+For the faster replay, group graphs only when coordinates, visible and pinned indices, elimination order, omitted bonds and comparison coupling agree. Bond signs and the inequalities to check can differ. The key of a partial product includes the signs of **all** its retained bonds and the assignments of **all** its pins. This follows by taking unions of the two dependency masks from the leaves upwards. A leaf reads its own bond sign and the parity of the endpoint pins. A stored product is reused only for the same key, with the following symmetry. If all pins of that product are reversed, reverse every remaining output spin index as well. Reversing the summed spins gives a bijection of summands, preserving each signed bond factor. This is a permutation of array entries with no additional arithmetic. Each use retains the same error bound proved below, even when rounding differs from recomputing the opposite assignment. No independence of rounding errors is assumed. The verifier still checks every comparison separately.
+
+The integer sums for displaced reflections and multi-arm tests tabulate factors by the possible incident spin sums before applying them to assignments. For an arm with $k$ neighbours and signed sum $v$, the index $(k+v)/2$ is between zero and $k$. The product of such indices in mixed radix distinguishes the full tuple. Where a character transform uses signed 64-bit weights, the sum of absolute input weights is checked first. Every intermediate sum or difference uses disjoint input blocks, so that same bound controls it.
 
 To reduce the number of arrays, an elimination with one incoming previously produced factor can be grouped with its producer, up to four eliminated spins per group. Within the group a spin can be summed once every factor involving it has been joined. With two factors, sharing a set of summed indices, this is a batched matrix product after permuting the axes. Variables appearing in other factors stay live. Each eliminated variable is averaged once by applying the group's power of two at its output. This regrouping is distributivity applied to the same finite positive sums.
+
+The faster contraction keeps this binary product tree but sums each internal spin as soon as its last incident factor has joined. Here is the precise rule. Request the visible unpinned spins at the root. At a binary product with old child scopes $A,B$ and requested output $W$, request $(A\cap W)\cup(A\cap B)$ on the left and $(B\cap W)\cup(A\cap B)$ on the right. Average over $(A\cap B)\setminus W$ after multiplying the children. A variable private to one child and absent from $W$ can be averaged within that child by distributivity. A unary node forwards the request and a leaf averages its unrequested variables. Induction therefore gives the original subtotal averaged over precisely its unrequested outputs. The implementation splits each averaging step into groups of at most four, checks that the internal labels are eliminated exactly once and recomputes the error budget for this schedule. The largest checked count is 3,479 against the allowance of 3,600.
 
 ### Error allowance
 

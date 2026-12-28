@@ -88,10 +88,11 @@ def transform(a):
 
 
 def images(p):
-    a = [0]
-    for j in p:
-        a += [x | (1 << j) for x in a]
-    return np.array(a)
+    a=np.empty(1<<len(p),dtype=np.int64)
+    a[0]=0
+    for i, j in enumerate(p):
+        a[1<<i:2<<i]=a[:1<<i] | (1 << j)
+    return a
 
 
 B = sorted((p for p in product(range(-2, 3), repeat=3) if length(p) <= 2), key=length)
@@ -269,7 +270,7 @@ def fuse(op, Ps, child, elim):
         ch.add(k)
 
 
-def fast(n, m, N, b, R, tape):
+def fast(n, m, N, b, R, tape, signs):
     nodes = {
         i + len(b): (ix, [i] if i < n else [])
         for i, (U, V, Q, S, ix) in enumerate(tape)
@@ -284,6 +285,7 @@ def fast(n, m, N, b, R, tape):
     op = []
     ps = []
     for i, (a, c, s) in enumerate(b):
+        assert s == 0
         A = sorted(t for t in (a, c) if t < m)
         mask = sum(1 << (t - m) for t in (a, c) if t >= m)
         init = 1 if i < 1499 else 0.5
@@ -304,54 +306,146 @@ def fast(n, m, N, b, R, tape):
     root = len(op) - 1
     assert sorted(op[root][0]) == list(range(n, m))
 
-    def score(p):
-        return sum(1 << len(A) for A, P, _, _ in op if P & (1 << p))
+    # Pull each summed spin to the first binary combination which has
+    # every bond involving it. This can only shrink scopes.
+    plan=op
+    op=plan[:len(b)]
+    ps=ps[:len(b)]
+    normal={}
+    dropped=[]
+    def redo(i, need):
+        AA,_,z,_=plan[i]
+        if not z:
+            drop=sorted(set(AA)-need)
+            if not drop:
+                return i
+            dropped.extend(drop)
+            ix=fuse(op,ps,[i],drop)
+            normal[ix]=len(drop)
+            return ix
+        if len(z)==1:
+            return redo(z[0],need)
+        l,r=z
+        A,B=set(plan[l][0]),set(plan[r][0])
+        carry=A&B
+        L=redo(l,(A&need)|carry)
+        J=redo(r,(B&need)|carry)
+        assert set(op[L][0])==((A&need)|carry)
+        assert set(op[J][0])==((B&need)|carry)
+        drop=sorted(carry-need)
+        dropped.extend(drop)
+        ix=fuse(op,ps,[L,J],drop[:4])
+        normal[ix]=len(drop[:4])
+        for a in range(4,len(drop),4):
+            chunk=drop[a:a+4]
+            ix=fuse(op,ps,[ix],chunk)
+            normal[ix]=len(chunk)
+        return ix
+    root=redo(root,set(range(n,m)))
+    assert sorted(dropped)==list(range(n))
+    assert max(normal.values())<=4
+    assert len(b)+18+sum((1<<k)-1 for k in normal.values())<=3600
+    assert max(len(A) for A,P,z,f in op)<=24
+    assert root==len(op)-1 and sorted(op[root][0])==list(range(n,m))
 
-    pins = sorted(range(N - m), key=score)
-    old = [None] * len(op)
-    val = [None] * len(op)
-    weights = np.empty((1 << (len(pins)), 1 << (m - n)))
+    # For each subproduct, identify the negative-edge bits it actually reads.
+    differs = 0
+    for s in signs:
+        differs |= s ^ signs[0]
+    dep = [1 << i for i in range(len(b))]
+    for _, _, children, _ in op[len(b):]:
+        d = 0
+        for j in children:
+            d |= dep[j]
+        dep.append(d)
+    assert dep[-1] == (1 << len(b)) - 1
+    # With signs fixed, only the pins in the subtree matter. Cache selected subtrees
+    # across the inner summation for all distinct assignments up to reversal.
+    # A simultaneous spin reversal preserves every edge factor, irrespective
+    # of signs, and just reverses each output axis. No extra arithmetic.
+    # Planning scores only control storage and traversal. Each tensor
+    # still uses exactly its original scalar factors and normalizations.
+    cost=[0]*len(op)
+    parent=[None]*len(op)
+    for i,(A,P,z,f) in enumerate(op):
+        if not z:
+            continue
+        for j in z:parent[j]=i
+        U=len(set().union(*(op[j][0] for j in z)))
+        sh=min(U-len(op[j][0]) for j in z)
+        coeff=4 if len(z)==1 else 10 if sh==0 else 20 if sh==1 else 16 if sh<=3 else 3
+        cost[i]=20480+coeff*(1<<U)
+    blocks=[]
+    for i in range(root):
+        if not ps[i] or not cost[i]:continue
+        if ps[parent[i]]==ps[i]:
+            cost[parent[i]]+=cost[i]
+        else:
+            blocks.append(i)
+    budget=1<<25
+    memo={}
+    for i in sorted(blocks,key=lambda i:-cost[i]/(1<<len(op[i][0]))):
+        exp=len(op[i][0])+ps[i].bit_count()-1
+        size=(1<<exp)*len({g & dep[i] for g in signs})
+        if size<=budget and ps[i].bit_count()<N-m-1:
+            memo[i]={}
+            budget-=size
+    pins=sorted(range(N-m),key=lambda p:sum(cost[i] for i in blocks if i not in memo and ps[i]&(1<<p)))
+    weights = np.empty((len(signs), 1 << len(pins), 1 << (m - n)))
     ids = [op[root][0].index(i) for i in range(n, m)]
-    # Cache only where a parent depends on additional free pins.
+    # Cache only where a parent depends on additional pins or signs.
     # Otherwise its cached ancestor avoids the same work.
     more = set()
     varying = ((1 << (N - m)) - 1) ^ (1 << pins[-1])
     for i, (_, P, z, f) in enumerate(op):
         for j in z:
-            if z and ((ps[j] ^ P) & varying):
+            if z and (((ps[j] ^ P) & varying) or ((dep[j] ^ dep[i]) & differs)):
                 more.add(j)
-    seq = [(i, z, f, i not in more) for i, (_, P, z, f) in enumerate(op)]
+    # Keep one assignment per distinct sign pattern on the subtree.
+    saved = [{} for _ in op]
     # Scale intermediate averages exactly after last combination per node.
     norm = [0] * len(op)
-    for i, (C, T) in nodes.items():
-        norm[lookup[i]] = len(T)
+    for i,k in normal.items():
+        norm[i] = k
 
     def compute(i):
-        if (cur & ps[i]) == old[i]:
-            return val[i]
-        _, z, f, free = seq[i]
-        if z:
-            v = f(*(compute(j) for j in z))
-            if norm[i]:
-                v *= 2.0 ** (-norm[i])
-        else:
-            v = f[(cur & ps[i]).bit_count() % 2]
-        if not free:
-            old[i] = cur & ps[i]
-            val[i] = v
+        _, P, z, f = op[i]
+        sign = cur_sign & dep[i]
+        key = cur & P
+        if not z:
+            return f[(key.bit_count() ^ bool(sign)) & 1]
+        memory = memo.get(i)
+        if memory is not None:
+            canon = min(key, key ^ P)
+            hit = memory.get((sign, canon))
+            if hit is not None:
+                return hit if key == canon else hit[(slice(None, None, -1),)*hit.ndim]
+        elif i in more:
+            hit = saved[i].get(sign)
+            if hit is not None and hit[0] == key:
+                return hit[1]
+        v = f(*(compute(j) for j in z))
+        if norm[i]:
+            v *= 2.0 ** (-norm[i])
+        if memory is not None:
+            memory[sign, canon] = v if key == canon else v[(slice(None, None, -1),)*v.ndim]
+        elif i in more:
+            saved[i][sign] = (key, v)
         return v
 
     cur = 0
     for it in range(1 << (len(pins) - 1)):
         if it:
             cur ^= 1 << pins[(it & -it).bit_length() - 1]
-        weights[cur] = compute(root).transpose(ids).reshape(-1)
-        weights[-cur - 1] = weights[cur, ::-1]
-    val.clear()
+        for g, cur_sign in enumerate(signs):
+            weights[g, cur] = compute(root).transpose(ids).reshape(-1)
+            weights[g, -cur - 1] = weights[g, cur, ::-1]
+    saved.clear()
+    memo.clear()
     return weights
 
 
-def marginal(order, negative, keep, pin, perm, omitted, R):
+def marginals(order, negatives, keep, pin, perm, omitted, R):
     order = [tuple(x) for x in order]
     n = len(order)
     assert 0 < keep < N and 0 < pin <= keep and keep & pin == pin
@@ -359,7 +453,9 @@ def marginal(order, negative, keep, pin, perm, omitted, R):
     assert all(
         len(x) == 3 and length(x) >= 2 and all(type(z) is int for z in x) for x in order
     )
-    assert negative >= 0 and omitted >= 0 and negative & omitted == 0
+    assert all(neg >= 0 and omitted >= 0 and neg & omitted == 0 for neg in negatives)
+    signs = [0 for _ in negatives]
+    bit = 0
     marks = [order.index(S[t]) for t in bits(keep)]
     pins = [order.index(S[t]) for t in bits(pin)]
     live = [i for i in marks if i not in pins][::-1]
@@ -378,10 +474,12 @@ def marginal(order, negative, keep, pin, perm, omitted, R):
                     assert key not in used
                     used.add(key)
                     a, b = sorted((rank[i], rank[j]))
-                    bonds.append((a, b, negative & 1))
-                negative >>= 1
+                    for j0, neg in enumerate(negatives):
+                        signs[j0] |= ((neg >> bit) & 1) << len(bonds)
+                    bonds.append((a, b, 0))
+                bit += 1
                 omitted >>= 1
-    assert omitted == negative == 0 and len(bonds) <= 2250
+    assert omitted == 0 and all(neg >> bit == 0 for neg in negatives) and len(bonds) <= 2250
     q = [[] for _ in range(end + 1)]
     scopes = []
     for i, (a, b, _) in enumerate(bonds):
@@ -399,7 +497,11 @@ def marginal(order, negative, keep, pin, perm, omitted, R):
             scopes.append(V)
         else:
             assert sorted(U) == list(range(end, count))
-    raw = fast(end, count, n, bonds, ratio, tape)
+    for raw in fast(end, count, n, bonds, ratio, tape, signs):
+        yield moments(raw, marks, live, pins, keep)
+
+
+def moments(raw, marks, live, pins, keep):
     weights = np.full(1 << len(marks), np.nan)
     dest = images([marks.index(x) for x in reversed(live)])
     offset = images([marks.index(x) for x in pins])
@@ -550,11 +652,17 @@ def verify_lower(data, path_coefficients):
         # Round upwards before subtracting the path penalty.
         penalty[i] += -((-k * SCALE) // Q0)
     compare = accelerate()
+    # Group only graphs whose full input except for bond signs and comparison tests agrees.
+    batches = {}
     for j, (order, neg, keep, pin, perm, skip, R, tests) in enumerate(systems):
-        assert R < P
-        moment = marginal(order, neg, keep, pin, perm, skip, R)
-        compare(moment, keep, tests, penalty)
-        report("graph", j, "sites", len(order), "rows", len(tests), flush=True)
+        key = tuple(map(tuple, order)), keep, pin, tuple(perm), skip, R
+        batches.setdefault(key, []).append((j, neg, tests))
+    for (order, keep, pin, perm, skip, R), group in batches.items():
+        negatives = [neg for _,neg,_ in group]
+        results = marginals(order, negatives, keep, pin, perm, skip, R)
+        for (j, neg, tests), moment in zip(group, results, strict=True):
+            compare(moment, keep, tests, penalty)
+            report("graph", j, "sites", len(order), "rows", len(tests), flush=True)
     res = {a: SCALE * poly[a] - den * v for a, v in penalty.items()}
     D = (
         sum(-v * a.bit_count() for a, v in res.items() if v < 0) + den * SCALE - 1
@@ -1982,26 +2090,28 @@ def stripped_penalty(rows):
             if e == 2:
                 p = sum(spins[:, mates[i]] * spins[:, j - 7]
                         * (-1) ** (negative >> mates[i] & 1) for i, j in active)
-                factors = np.array([P**s * U**(m-s) for s in range(m + 1)],
+                scale = (P + U)**(30 - m) << (m - len(arms))
+                factors = np.array([scale*P**s * U**(m-s) for s in range(m + 1)],
                                    dtype=object)[(p + m) // 2]
                 ds=factors*sc
             else:
-                ds=sc.astype(object)
-                factors = np.ones(len(half), dtype=object)
+                # The arm products only depend on the sum of neighbouring spins
+                # at each arm and the prescribed centre. Tabulate those counts.
+                scale = (P + U)**(30 - m) << (m - len(arms))
+                factors=np.array([scale,scale],dtype=object)
+                ds=np.array([-scale,scale],dtype=object)
+                index=(sc.astype(np.int64)+1)//2
                 for l, i in enumerate(arms):
                     nb = [j - 7 for t, j in active if t == i]
                     d = len(nb) + 1
-                    p = spins[:, nb].sum(axis=1) + (-1)**h * spins[:, cs[0][1]]
-                    a = [P**s * U**(d-s) for s in range(d + 1)]
-                    v = np.array([u + (-1)**(k >> l & 1) * b
-                                  for u, b in zip(a, reversed(a))], dtype=object)
-                    vv=v[(p+d)//2]
-                    vd=np.array([u-(-1)**(k>>l&1)*b for u,b in zip(a,reversed(a))],dtype=object)[(p+d)//2]
-                    ds=ds*vv+factors*vd
-                    factors*=vv
-            scale = (P + U)**(30 - m) << (m - len(arms))
-            total += poly.astype(object) * factors * scale
-            DSUM+=poly.astype(object)*ds*scale
+                    index = (d+1)*index + (spins[:, nb].sum(axis=1) + sc + d)//2
+                    f = np.array([P**s * U**(d-s) for s in range(d + 1)],dtype=object)
+                    g = (-1)**(k>>l&1) * f[::-1]
+                    ds=(ds[:,None]*(f+g)+factors[:,None]*(f-g)).ravel()
+                    factors=(factors[:,None]*(f+g)).ravel()
+                factors,ds=factors[index],ds[index]
+            total += poly * factors
+            DSUM += poly * ds
     transform(total)
     denominator = len(half) * (P + U)**30
     odd = T[np.bitwise_count(T) % 2 == 1]
@@ -2169,7 +2279,8 @@ def shell_penalty(rows):
         vals = np.zeros(len(free),dtype=object)
         for c, weights in tests.items():
             check(0 <= c < 3**n)
-            w = np.zeros(len(free),dtype=object)
+            assert sum(abs(z) for _,z in weights)<1<<62
+            w = np.zeros(len(free),dtype=np.int64)
             for m, z in weights:
                 check(0 <= m < len(w))
                 w[m] += z
@@ -2214,6 +2325,7 @@ def bridge_penalty(rows):
     base2 = np.array([(b+a)**k*(b-a)**(24-k) for k in range(25)],dtype=object)
     base3 = np.array([(b+3*a)**k*(b-a)**(8-k) for k in range(9)],dtype=object)
     total = np.zeros(len(m),dtype=object)
+    combined=base3[:,None]*factor
     for typ,mask,code,i,j,s,w in rows:
         check(typ==79 and 0<=mask<len(m) and 0<=code<3**8 and w>0)
         check(0<=i<j<len(sites) and s in (-1,1))
@@ -2232,7 +2344,7 @@ def bridge_penalty(rows):
                 triples += abs(z)==3
             values.append(z)
         idx = 7*(values[i]%7)+(s*values[j])%7
-        total += (base3[triples]*factor[idx])*(spin[m & mask].astype(object)*w)
+        total += (w*combined)[triples,idx]*spin[m & mask]
     total *= base2[pairs]
     transform(total)
     check(all(v%len(m)==0 for v in total))
@@ -2267,6 +2379,7 @@ def two_penalty(rows):
     base2 = np.array([(b+a)**k*(b-a)**(24-k) for k in range(25)],dtype=object)
     base3 = np.array([(b+3*a)**k*(b-a)**(8-k) for k in range(9)],dtype=object)
     total = np.zeros(len(m),dtype=object)
+    combined=base3[:,None]*factor
     hubs = [set(z for z in product(range(-4,5),repeat=3)
                 if length(z)==4 and adjacent(z,v)) for v in sites]
     for typ,mask,code,i,j,k,s,r,w in rows:
@@ -2287,7 +2400,7 @@ def two_penalty(rows):
                 triples += abs(z)==3
             values.append(z)
         idx = 49*(values[i]%7)+7*((s*values[j])%7)+(r*values[k])%7
-        total += (base3[triples]*factor[idx])*(spin[m & mask].astype(object)*w)
+        total += (w*combined)[triples,idx]*spin[m & mask]
     total *= base2[pairs]
     transform(total)
     check(all(v%len(m)==0 for v in total))
@@ -2368,7 +2481,8 @@ def pinned_penalty(rows):
         vals = np.zeros(len(free),dtype=object)
         for (c,j,l,k0,s,t), weights in tests.items():
             check(0 <= c < 3**n)
-            w = np.zeros(len(free),dtype=object)
+            assert sum(abs(z) for _,z in weights)<1<<62
+            w = np.zeros(len(free),dtype=np.int64)
             for m, z in weights:
                 check(0 <= m < len(w))
                 w[m] += z
@@ -2390,7 +2504,7 @@ def pinned_penalty(rows):
             z=dict(z)
             check(j in z and l in z and k0 in z)
             key = 49*(z[j]%7)+7*((s*z[l])%7)+(t*z[k0])%7
-            vals += w * a[k] * factor[key]
+            vals += w * (a[:,None]*factor)[k,key]
         vals *= b[d]
         transform(vals)
         check(all(z % len(free) == 0 for z in vals))
@@ -2553,7 +2667,8 @@ def many_penalty(rows):
 
         for (c,z,y,signcode),weights in tests.items():
             check(0<=c<3**n)
-            w=np.zeros(len(free),dtype=object)
+            assert sum(abs(z) for _,z in weights)<1<<62
+            w=np.zeros(len(free),dtype=np.int64)
             for m,weight in weights:
                 check(0<=m<len(w))
                 w[m]+=weight
@@ -2561,6 +2676,11 @@ def many_penalty(rows):
             k=np.zeros(len(free),dtype=int)
             values={}
             touched=set(adj[z]+adj[y])
+            # At most five affected stars. Replace spin-wise evaluation by
+            # table lookup indexed by every possible sum at these stars.
+            ids=np.arange(math.prod(len(stars[j])+1 for j in touched))
+            idx=np.zeros(len(free),dtype=int)
+            radix=1
             code=c
             for j,spins in stars.items():
                 if len(spins)==3:
@@ -2572,7 +2692,11 @@ def many_penalty(rows):
                 elif len(spins)==2:v=spins[1]-spins[0]
                 elif len(spins)==1:v=spins[0]
                 else:v=np.zeros(len(free),dtype=int)
-                if j in touched:values[j]=np.array(ratios,dtype=object)[v%7]
+                if j in touched:
+                    size=len(spins)
+                    idx+=radix*((v+size)//2)
+                    values[j]=np.array(ratios,dtype=object)[(2*((ids//radix)%(size+1))-size)%7]
+                    radix*=size+1
             def legs(L,offset):
                 q=[1]+[1-2*((signcode>>j)&1)for j in range(offset,offset+len(L)-1)]
                 return [(set(),1)]+[({L[j],L[l]},q[j]*q[l]) for j in range(len(L))for l in range(j+1,len(L))]
@@ -2583,7 +2707,7 @@ def many_penalty(rows):
                 c0=s0*s1*num**rank*den**(4-rank)*C**(4-len(take))
                 for j in take:c0=c0*values[j]
                 val=val+c0
-            vals += w*a[k]*val
+            vals += w*(a[:,None]*val)[k,idx]
         vals *= b[d]
         transform(vals)
         check(all(z % len(free) == 0 for z in vals))
@@ -2675,21 +2799,26 @@ def exterior(vals,release=True):
 def final(slope,even):
     num,den=even_table(slope,even)
     q=10**8
-    for release in (False,True):
-        a,b=exterior(num,release),exterior(den,release)
-        assert min(b)>0
-        hi=max(-((-x*q)//y) for x,y in zip(a,b,strict=True))
-        assert all(x*q<=hi*y for x,y in zip(a,b,strict=True))
-        H=Q(hi,q)
-        inc=Q(8*slope)*(slope-H)
-        c=3*slope-H-Q(math.isqrt(int(inc*q*q)),q)
-        assert c>0 and (slope+H+c)**2<=8*slope*c
-        t=Q(P-U,P+U)
-        bound=sum(t**j/j for j in range(1,32,2))+Q(1,6)/c+Q(1,36)/c**2
-        ans=10**16*bound//1
-        assert Q(direct)<Q(ans,10**16)<bound
-        report("released",release,"H",H,"c",c,"Kc lower",ans,flush=True)
-        del a,b
+    release = True
+    # The denominator and every exterior weight are strictly positive.
+    # A proposed rational H is sufficient if every weighted residual is
+    # nonpositive. Round each residual upwards at a common dyadic scale.
+    hi=323344804513348
+    assert min(den)>0
+    residual=num*q-hi*den
+    shift=max(0,max(abs(z).bit_length() for z in residual)-160)
+    a=exterior(-((-residual)>>shift),release)
+    assert max(a)<=0
+    H=Q(hi,q)
+    inc=Q(8*slope)*(slope-H)
+    c=3*slope-H-Q(math.isqrt(int(inc*q*q)),q)
+    assert c>0 and (slope+H+c)**2<=8*slope*c
+    t=Q(P-U,P+U)
+    bound=sum(t**j/j for j in range(1,32,2))+Q(1,6)/c+Q(1,36)/c**2
+    ans=10**16*bound//1
+    assert Q(direct)<Q(ans,10**16)<bound
+    report("released",release,"H",H,"c",c,"Kc lower",ans,flush=True)
+    del a
     return f"0.{ans:016d}"
 
 REPS,IX=np.unique(np.minimum(ORBIT,ORBIT[::-1]),return_inverse=True)
